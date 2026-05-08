@@ -269,7 +269,7 @@ async def camera_preview_stream() -> StreamingResponse:
 # ── 수동 검사 트리거 ──────────────────────────────────────────────────────────
 
 @router.post("/inspect/trigger", summary="수동 검사 실행")
-async def trigger_inspection() -> dict[str, str]:
+async def trigger_inspection() -> dict[str, Any]:
     """
     운영자가 HTTP 요청으로 즉시 검사를 한 번 실행하도록 트리거한다.
 
@@ -277,15 +277,31 @@ async def trigger_inspection() -> dict[str, str]:
     요청은 검사 완료 시점에 응답한다.
 
     Returns:
-        검사 완료 메시지 (상세 결과는 서버 DB에서 확인)
+        result: PASS / FAIL / SKIPPED
+        defects: 탐지된 결함 종류 목록
+        imagePath: 캡처 이미지 상대 경로 (/captures/<filename>)
+        angleErrorDeg: 정렬 오차 각도
+        message: 사람이 읽을 사용자 메시지
     """
     logger.info("[라우터] 수동 검사 실행 요청 수신")
 
     try:
         packet = await trigger_inspection_once()
-        return {"message": f"PCB가 중앙에서 5초간 안정된 뒤 검사 완료되었습니다. 결과: {packet.result.value}"}
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
+
+    image_url: Optional[str] = None
+    if packet.image_path:
+        image_url = f"/captures/{Path(packet.image_path).name}"
+
+    return {
+        "message": f"검사 완료 — 결과: {packet.result.value}",
+        "result": packet.result.value,
+        "defects": [d.defect_type for d in packet.defects],
+        "imagePath": image_url,
+        "angleErrorDeg": packet.angle_error_deg,
+        "inspectedAt": packet.inspected_at.isoformat(),
+    }
 
 
 @router.get("/camera/stream", summary="라즈베리 카메라 MJPEG 스트림")

@@ -11,10 +11,16 @@
  */
 
 import { useState, useMemo } from 'react'
-import { Search, Filter, Download } from 'lucide-react'
+import { Search, Filter, Download, Trash2 } from 'lucide-react'
 import clsx from 'clsx'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import InspectionTable from '@/components/inspection/InspectionTable'
 import { useAllInspections } from '@/hooks/useInspectionData'
+import {
+  deleteAllInspections,
+  deleteInspectionById,
+  deleteInspectionsByPeriod,
+} from '@/api/inspectionApi'
 import type { InspectionResultType } from '@/types/inspection'
 
 // ── 결과 필터 버튼 ────────────────────────────────────────────────────────────
@@ -93,6 +99,7 @@ function downloadCsv(data: ReturnType<typeof useAllInspections>['data']) {
 
 export default function HistoryPage() {
   const { data: allLogs = [], isLoading } = useAllInspections()
+  const queryClient = useQueryClient()
 
   /* 결과 필터 상태 */
   const [resultFilter, setResultFilter] = useState<ResultFilter>('ALL')
@@ -101,6 +108,73 @@ export default function HistoryPage() {
   const today = getLocalDateString()
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo,   setDateTo]   = useState(today)
+
+  /* 삭제 후 캐시 무효화: 통계·이력·최근 모두 갱신 */
+  const invalidateInspections = () => {
+    queryClient.invalidateQueries({ queryKey: ['inspections'] })
+  }
+
+  const deletePeriodMutation = useMutation({
+    mutationFn: ({ from, to }: { from: string; to: string }) =>
+      deleteInspectionsByPeriod(from, to),
+    onSuccess: (res) => {
+      window.alert(`${res.deletedCount}건 삭제 완료`)
+      invalidateInspections()
+    },
+    onError: (e: Error) => {
+      window.alert(`삭제 실패: ${e.message}`)
+    },
+  })
+
+  const deleteOneMutation = useMutation({
+    mutationFn: (id: number) => deleteInspectionById(id),
+    onSuccess: () => invalidateInspections(),
+    onError: (e: Error) => {
+      window.alert(`삭제 실패: ${e.message}`)
+    },
+  })
+
+  const deleteAllMutation = useMutation({
+    mutationFn: deleteAllInspections,
+    onSuccess: () => {
+      window.alert('전체 검사 이력이 삭제되었습니다.')
+      invalidateInspections()
+    },
+    onError: (e: Error) => {
+      window.alert(`삭제 실패: ${e.message}`)
+    },
+  })
+
+  const handleDeletePeriod = () => {
+    if (!dateFrom || !dateTo) {
+      window.alert('시작일과 종료일을 모두 선택하세요.')
+      return
+    }
+    const ok = window.confirm(
+      `${dateFrom} ~ ${dateTo} 기간의 검사 이력을 삭제합니다.\n` +
+        '이 작업은 되돌릴 수 없습니다. 계속하시겠습니까?'
+    )
+    if (!ok) return
+    deletePeriodMutation.mutate({
+      from: `${dateFrom}T00:00:00`,
+      to:   `${dateTo}T23:59:59`,
+    })
+  }
+
+  const handleDeleteOne = (id: number) => {
+    const ok = window.confirm(`검사 이력 #${id}를 삭제합니다. 계속하시겠습니까?`)
+    if (!ok) return
+    deleteOneMutation.mutate(id)
+  }
+
+  const handleDeleteAll = () => {
+    const ok = window.confirm(
+      '저장된 검사 이력과 결함 기록을 모두 삭제합니다.\n' +
+        '이 작업은 되돌릴 수 없습니다. 계속하시겠습니까?'
+    )
+    if (!ok) return
+    deleteAllMutation.mutate()
+  }
 
   /* 필터 적용된 데이터 계산 (useMemo로 불필요한 재연산 방지) */
   const filteredLogs = useMemo(() => {
@@ -133,14 +207,36 @@ export default function HistoryPage() {
           <p className="text-xs text-gray-500 mt-0.5">전체 검사 기록 조회 및 결함 상세 확인</p>
         </div>
 
-        {/* CSV 내보내기 버튼 */}
-        <button
-          onClick={() => downloadCsv(filteredLogs)}
-          className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-lg text-xs font-medium transition-colors"
-        >
-          <Download size={14} />
-          CSV 내보내기
-        </button>
+        <div className="flex items-center gap-2">
+          {/* 기간 삭제 버튼 */}
+          <button
+            onClick={handleDeletePeriod}
+            disabled={deletePeriodMutation.isPending}
+            className="flex items-center gap-2 px-3 py-2 bg-red-900/40 hover:bg-red-900/60 disabled:opacity-50 text-red-300 hover:text-red-200 rounded-lg text-xs font-medium transition-colors border border-red-900/50"
+          >
+            <Trash2 size={14} />
+            {deletePeriodMutation.isPending ? '삭제 중...' : '기간 삭제'}
+          </button>
+
+          {/* 전체 삭제 버튼 */}
+          <button
+            onClick={handleDeleteAll}
+            disabled={deleteAllMutation.isPending}
+            className="flex items-center gap-2 px-3 py-2 bg-red-700/60 hover:bg-red-700/80 disabled:opacity-50 text-red-100 hover:text-white rounded-lg text-xs font-medium transition-colors border border-red-600/60"
+          >
+            <Trash2 size={14} />
+            {deleteAllMutation.isPending ? '삭제 중...' : '전체 삭제'}
+          </button>
+
+          {/* CSV 내보내기 버튼 */}
+          <button
+            onClick={() => downloadCsv(filteredLogs)}
+            className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-lg text-xs font-medium transition-colors"
+          >
+            <Download size={14} />
+            CSV 내보내기
+          </button>
+        </div>
       </div>
 
       {/* 필터 영역 */}
@@ -214,6 +310,7 @@ export default function HistoryPage() {
       <InspectionTable
         logs={filteredLogs}
         isLoading={isLoading}
+        onDelete={handleDeleteOne}
       />
     </div>
   )

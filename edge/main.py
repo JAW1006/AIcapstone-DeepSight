@@ -40,9 +40,23 @@ import numpy as np
 _EDGE_DIR = Path(__file__).resolve().parent
 CAPTURES_DIR = _EDGE_DIR / "captures"
 DEMO_SAMPLES_DIR = _EDGE_DIR / "demo_samples"
+TOUCH_UI_DIR = _EDGE_DIR / "api" / "static"
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.types import Scope
+
+
+class NoCacheStaticFiles(StaticFiles):
+    """터치 UI 정적 파일은 항상 최신 버전을 제공한다 (브라우저 캐시 무력화)."""
+
+    async def get_response(self, path: str, scope: Scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+        return response
 
 from api.router import router as edge_router
 from api.sender import ServerSender, create_dummy_packet
@@ -385,6 +399,15 @@ CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
 DEMO_SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/captures", StaticFiles(directory=str(CAPTURES_DIR)), name="captures")
 app.mount("/demo_samples", StaticFiles(directory=str(DEMO_SAMPLES_DIR)), name="demo_samples")
+
+# 라즈베리파이 터치스크린용 키오스크 UI (no-cache: 편집 즉시 반영)
+app.mount("/static", NoCacheStaticFiles(directory=str(TOUCH_UI_DIR)), name="static")
+
+
+@app.get("/", include_in_schema=False)
+async def touch_ui_root() -> RedirectResponse:
+    """루트(/)로 접근 시 터치스크린 UI로 리다이렉트한다."""
+    return RedirectResponse(url="/static/index.html")
 
 
 # ── 2-Stage 비전 검사 파이프라인 ──────────────────────────────────────────────

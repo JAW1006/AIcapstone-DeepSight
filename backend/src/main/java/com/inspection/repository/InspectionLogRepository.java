@@ -3,6 +3,7 @@ package com.inspection.repository;
 import com.inspection.domain.entity.InspectionLog;
 import com.inspection.domain.enums.InspectionResult;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -62,4 +63,35 @@ public interface InspectionLogRepository extends JpaRepository<InspectionLog, Lo
      * @param deviceId 디바이스 식별자
      */
     List<InspectionLog> findByDeviceIdOrderByInspectedAtDesc(String deviceId);
+
+    /**
+     * 자식 엔티티(DefectDetail)부터 기간 조건으로 일괄 삭제
+     * → 외래키 제약 위반 방지를 위해 InspectionLog 삭제 전에 호출
+     */
+    @Modifying
+    @Query("DELETE FROM DefectDetail d WHERE d.inspectionLog.inspectedAt BETWEEN :from AND :to")
+    int deleteDefectsByInspectionPeriod(@Param("from") LocalDateTime from,
+                                        @Param("to") LocalDateTime to);
+
+    /**
+     * 기간 내 InspectionLog를 일괄 삭제하고 삭제된 건수 반환
+     */
+    @Modifying
+    @Query("DELETE FROM InspectionLog l WHERE l.inspectedAt BETWEEN :from AND :to")
+    int deleteByInspectedAtBetween(@Param("from") LocalDateTime from,
+                                   @Param("to") LocalDateTime to);
+
+    /**
+     * 보관기간 초과 자식(DefectDetail) 일괄 삭제 — 부모 삭제 전에 호출
+     */
+    @Modifying
+    @Query("DELETE FROM DefectDetail d WHERE d.inspectionLog.inspectedAt < :cutoff")
+    int deleteDefectsOlderThan(@Param("cutoff") LocalDateTime cutoff);
+
+    /**
+     * cutoff 시각 이전의 InspectionLog 일괄 삭제하고 삭제된 건수 반환
+     */
+    @Modifying
+    @Query("DELETE FROM InspectionLog l WHERE l.inspectedAt < :cutoff")
+    int deleteByInspectedAtBefore(@Param("cutoff") LocalDateTime cutoff);
 }

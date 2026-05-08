@@ -12,3 +12,56 @@
 /* 부드러운 화면 전환 */
 * { transition-property: background-color, border-color, color;
     transition-duration: 150ms; }
+
+/* ──────────────────────────────────────────────────────────────────────
+   라이트 테마 오버라이드 (body.theme-light)
+
+   기존 컴포넌트가 모두 다크 컬러(bg-gray-9xx, text-gray-1xx 등)로
+   하드코딩되어 있어, Tailwind dark: 변종 전면 리팩토링 대신
+   글로벌 CSS 오버라이드로 라이트 모드를 적용한다.
+
+   PASS/FAIL/경고 색상(green/red/yellow)은 의미 색상이라 유지.
+   ────────────────────────────────────────────────────────────────────── */
+
+body.theme-light { background-color: #f8fafc; color: #0f172a; }
+
+/* 스크롤바 라이트 */
+body.theme-light ::-webkit-scrollbar-track { background: #e2e8f0; }
+body.theme-light ::-webkit-scrollbar-thumb { background: #94a3b8; }
+body.theme-light ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+/* 배경: 진한 회색 → 흰색/연회색 */
+body.theme-light .bg-gray-950 { background-color: #f8fafc !important; }
+body.theme-light .bg-gray-900 { background-color: #ffffff !important; }
+body.theme-light .bg-gray-900\/60 { background-color: rgba(255, 255, 255, 0.85) !important; }
+body.theme-light .bg-gray-800 { background-color: #f1f5f9 !important; }
+body.theme-light .bg-gray-800\/60 { background-color: rgba(241, 245, 249, 0.7) !important; }
+body.theme-light .bg-gray-700 { background-color: #e2e8f0 !important; }
+
+/* 텍스트: 밝은 회색 → 어두운 회색 */
+body.theme-light .text-white,
+body.theme-light .text-gray-100,
+body.theme-light .text-gray-200 { color: #0f172a !important; }
+body.theme-light .text-gray-300 { color: #1e293b !important; }
+body.theme-light .text-gray-400 { color: #475569 !important; }
+body.theme-light .text-gray-500 { color: #64748b !important; }
+body.theme-light .text-gray-600 { color: #94a3b8 !important; }
+
+/* 보더: 다크 보더 → 라이트 보더 */
+body.theme-light .border-gray-700,
+body.theme-light .border-gray-800,
+body.theme-light .divide-gray-800\/60 > * { border-color: #e2e8f0 !important; }
+
+/* 호버 상태 */
+body.theme-light .hover\:bg-gray-700:hover { background-color: #cbd5e1 !important; }
+body.theme-light .hover\:bg-gray-800:hover,
+body.theme-light .hover\:bg-gray-800\/60:hover { background-color: #e2e8f0 !important; }
+body.theme-light .hover\:text-white:hover { color: #0f172a !important; }
+
+/* 입력 필드 */
+body.theme-light input[type="date"],
+body.theme-light input[type="text"],
+body.theme-light input[type="file"],
+body.theme-light select {
+  color-scheme: light;
+}

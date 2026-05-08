@@ -314,4 +314,52 @@ public class InspectionService {
         inspectionLogRepository.deleteAllInBatch();
         log.warn("[검사 이력] 전체 삭제 완료");
     }
+
+    /**
+     * 단건 검사 이력 삭제. CascadeType.ALL로 자식 결함도 함께 삭제됨.
+     *
+     * @param id 검사 로그 ID
+     * @throws IllegalArgumentException 해당 ID가 없을 때 (404로 매핑됨)
+     */
+    @Transactional
+    public void deleteInspectionById(Long id) {
+        if (!inspectionLogRepository.existsById(id)) {
+            throw new IllegalArgumentException("검사 이력을 찾을 수 없습니다. ID: " + id);
+        }
+        inspectionLogRepository.deleteById(id);
+        log.warn("[검사 이력] 단건 삭제 완료 — ID: {}", id);
+    }
+
+    /**
+     * 기간 내 검사 이력 일괄 삭제.
+     * 자식(defect_detail)을 먼저 지운 뒤 부모(inspection_log)를 삭제한다.
+     *
+     * @return 삭제된 inspection_log 행 수
+     */
+    @Transactional
+    public int deleteInspectionsByPeriod(LocalDateTime from, LocalDateTime to) {
+        int defectDeleted = inspectionLogRepository.deleteDefectsByInspectionPeriod(from, to);
+        int logDeleted = inspectionLogRepository.deleteByInspectedAtBetween(from, to);
+        log.warn("[검사 이력] 기간 삭제 완료 — {} ~ {} (검사 {}건, 결함 {}건)",
+                from, to, logDeleted, defectDeleted);
+        return logDeleted;
+    }
+
+    /**
+     * 보관기간을 초과한 검사 이력을 일괄 삭제 (스케줄러에서 호출).
+     *
+     * @param days 보관 일수 — 이 일수보다 오래된 레코드는 삭제됨
+     * @return 삭제된 inspection_log 행 수
+     */
+    @Transactional
+    public int deleteOlderThanDays(int days) {
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(days);
+        int defectDeleted = inspectionLogRepository.deleteDefectsOlderThan(cutoff);
+        int logDeleted = inspectionLogRepository.deleteByInspectedAtBefore(cutoff);
+        if (logDeleted > 0) {
+            log.warn("[검사 이력] 자동 정리 — {} 이전 (검사 {}건, 결함 {}건)",
+                    cutoff, logDeleted, defectDeleted);
+        }
+        return logDeleted;
+    }
 }

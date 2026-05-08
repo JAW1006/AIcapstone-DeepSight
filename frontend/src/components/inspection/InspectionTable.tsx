@@ -12,7 +12,7 @@
  */
 
 import { useState } from 'react'
-import { ChevronRight, AlertCircle } from 'lucide-react'
+import { ChevronRight, AlertCircle, Trash2 } from 'lucide-react'
 import clsx from 'clsx'
 import type { InspectionLog } from '@/types/inspection'
 import { defectDisplayName, DEFECT_COLOR } from '@/types/inspection'
@@ -107,14 +107,12 @@ function formatFiducialCells(log: InspectionLog): string {
 
 // ── 스켈레톤 ─────────────────────────────────────────────────────────────────
 
-const TABLE_COL_COUNT = 9
-
-function TableSkeleton() {
+function TableSkeleton({ colCount }: { colCount: number }) {
   return (
     <>
       {Array.from({ length: 8 }).map((_, i) => (
         <tr key={i} className="border-b border-gray-800 animate-pulse">
-          {Array.from({ length: TABLE_COL_COUNT }).map((_, j) => (
+          {Array.from({ length: colCount }).map((_, j) => (
             <td key={j} className="px-4 py-3">
               <div className="h-3.5 bg-gray-800 rounded w-3/4" />
             </td>
@@ -134,12 +132,15 @@ interface InspectionTableProps {
   isLoading?: boolean
   /** 결과 필터 (undefined이면 전체 표시) */
   resultFilter?: 'PASS' | 'FAIL' | 'SKIPPED' | undefined
+  /** 행별 삭제 콜백 — 제공 시 휴지통 아이콘 컬럼이 노출됨 */
+  onDelete?: (id: number) => void
 }
 
 export default function InspectionTable({
   logs,
   isLoading = false,
   resultFilter,
+  onDelete,
 }: InspectionTableProps) {
   /* 클릭된 검사 ID — DefectViewer에 전달 */
   const [selectedId, setSelectedId] = useState<number | undefined>()
@@ -149,6 +150,21 @@ export default function InspectionTable({
     ? logs.filter((l) => l.result === resultFilter)
     : logs
 
+  /* 헤더와 colSpan 계산: onDelete가 있으면 컬럼이 1개 더 늘어남 */
+  const headers = [
+    'ID',
+    '시각',
+    '디바이스',
+    '결과',
+    '결함',
+    '피듀셜 (px)',
+    '오차 (°)',
+    '추론 (ms)',
+    '',
+    ...(onDelete ? [''] : []),
+  ]
+  const colCount = headers.length
+
   return (
     <>
       <div className="overflow-x-auto rounded-xl border border-gray-800">
@@ -156,19 +172,9 @@ export default function InspectionTable({
           {/* 헤더 */}
           <thead>
             <tr className="bg-gray-900 text-left">
-              {[
-                'ID',
-                '시각',
-                '디바이스',
-                '결과',
-                '결함',
-                '피듀셜 (px)',
-                '오차 (°)',
-                '추론 (ms)',
-                '',
-              ].map((h) => (
+              {headers.map((h, i) => (
                 <th
-                  key={h}
+                  key={`${h}-${i}`}
                   className="px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider"
                 >
                   {h}
@@ -180,11 +186,11 @@ export default function InspectionTable({
           {/* 바디 */}
           <tbody className="divide-y divide-gray-800/60">
             {isLoading ? (
-              <TableSkeleton />
+              <TableSkeleton colCount={colCount} />
             ) : filtered.length === 0 ? (
               /* 데이터 없음 */
               <tr>
-                <td colSpan={TABLE_COL_COUNT} className="px-4 py-12 text-center text-gray-500 text-sm">
+                <td colSpan={colCount} className="px-4 py-12 text-center text-gray-500 text-sm">
                   검사 이력이 없습니다.
                 </td>
               </tr>
@@ -257,6 +263,23 @@ export default function InspectionTable({
                         )}
                       />
                     </td>
+
+                    {/* 행별 삭제 버튼 (onDelete prop 제공 시에만) */}
+                    {onDelete && (
+                      <td className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onDelete(log.id)
+                          }}
+                          aria-label={`검사 ${log.id} 삭제`}
+                          className="p-1.5 rounded-md text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 )
               })

@@ -183,4 +183,37 @@ public class InspectionController {
         inspectionService.deleteAllInspections();
         return ResponseEntity.noContent().build();
     }
+
+    /**
+     * 단건 검사 이력 삭제 (이력 페이지의 행별 삭제).
+     *
+     * <p>DELETE /api/inspections/{id}
+     *
+     * @param id 검사 로그 ID
+     * @return 204 No Content / 404 Not Found
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteInspectionById(@PathVariable Long id) {
+        log.warn("[DELETE /api/inspections/{}] 단건 삭제 요청", id);
+        inspectionService.deleteInspectionById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * 기간 내 검사 이력 일괄 삭제.
+     *
+     * <p>DELETE /api/inspections/period?from=2026-03-01T00:00:00&to=2026-03-31T23:59:59
+     *
+     * @param from 시작 시각 (포함)
+     * @param to   종료 시각 (포함)
+     * @return 200 OK + { "deletedCount": N }
+     */
+    @DeleteMapping("/period")
+    public ResponseEntity<Map<String, Object>> deleteInspectionsByPeriod(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to) {
+        log.warn("[DELETE /api/inspections/period] {} ~ {} 기간 삭제 요청", from, to);
+        int deletedCount = inspectionService.deleteInspectionsByPeriod(from, to);
+        return ResponseEntity.ok(Map.of("deletedCount", deletedCount));
+    }
 }

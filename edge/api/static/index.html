@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>PCB 검사 스테이션</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main id="ready-screen" class="screen screen--ready is-active">
+      <div class="ready-content">
+        <h1 class="ready-title">PCB 검사 스테이션</h1>
+        <p class="ready-subtitle">아래 버튼을 눌러 검사를 시작하세요</p>
+        <button id="start-button" type="button" class="start-button">검사 시작</button>
+        <p id="ready-hint" class="ready-hint"></p>
+      </div>
+    </main>
+
+    <section id="busy-screen" class="screen screen--busy">
+      <div class="busy-content">
+        <div class="spinner"></div>
+        <p class="busy-text">검사 중...</p>
+        <p class="busy-sub">PCB가 안정되면 자동으로 촬영합니다</p>
+      </div>
+    </section>
+
+    <section id="pass-screen" class="screen screen--pass">
+      <div class="result-content">
+        <div class="result-icon">✓</div>
+        <p class="result-text">정상</p>
+        <p class="result-sub">PASS</p>
+        <button type="button" class="dismiss-button" data-dismiss>화면 닫기</button>
+      </div>
+    </section>
+
+    <section id="fail-screen" class="screen screen--fail">
+      <div class="result-content">
+        <div class="result-icon">✕</div>
+        <p class="result-text">불량</p>
+        <p class="result-sub" id="fail-defects">FAIL</p>
+        <button type="button" class="dismiss-button" data-dismiss>화면 닫기</button>
+      </div>
+    </section>
+
+    <section id="skipped-screen" class="screen screen--skipped">
+      <div class="result-content">
+        <div class="result-icon">!</div>
+        <p class="result-text">검사 생략</p>
+        <p class="result-sub">기판을 다시 올려주세요</p>
+        <button type="button" class="dismiss-button" data-dismiss>화면 닫기</button>
+      </div>
+    </section>
+
+    <section id="error-screen" class="screen screen--error">
+      <div class="result-content">
+        <div class="result-icon">!</div>
+        <p class="result-text">오류</p>
+        <p class="result-sub" id="error-message">검사를 실행할 수 없습니다</p>
+        <button type="button" class="dismiss-button" data-dismiss>화면 닫기</button>
+      </div>
+    </section>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

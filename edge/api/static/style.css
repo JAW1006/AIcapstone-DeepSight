@@ -1,0 +1,214 @@
+:root {
+  --bg-ready: #0f172a;
+  --bg-pass: #15803d;
+  --bg-fail: #b91c1c;
+  --bg-skipped: #b45309;
+  --bg-error: #4b5563;
+  --text: #f8fafc;
+  --accent: #38bdf8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    "Malgun Gothic", "Segoe UI", sans-serif;
+  background: var(--bg-ready);
+  color: var(--text);
+  touch-action: manipulation;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 4vmin;
+  text-align: center;
+}
+
+.screen.is-active {
+  display: flex;
+}
+
+/* ── 대기 화면 ─────────────────────────────────────────────────────── */
+
+.screen--ready {
+  background: var(--bg-ready);
+}
+
+.ready-title {
+  font-size: clamp(2rem, 6vmin, 4.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 1.2vmin;
+}
+
+.ready-subtitle {
+  font-size: clamp(1rem, 2.6vmin, 1.7rem);
+  color: #cbd5f5;
+  margin-bottom: 6vmin;
+}
+
+.start-button {
+  font-size: clamp(1.4rem, 4.6vmin, 3rem);
+  font-weight: 700;
+  padding: 4vmin 10vmin;
+  min-width: 50vmin;
+  border-radius: 9999px;
+  border: none;
+  background: var(--accent);
+  color: #0f172a;
+  cursor: pointer;
+  box-shadow: 0 0.8vmin 2.4vmin rgba(56, 189, 248, 0.45);
+  transition: transform 0.08s ease-out, box-shadow 0.12s ease-out;
+}
+
+.start-button:active {
+  transform: scale(0.97);
+  box-shadow: 0 0.4vmin 1.2vmin rgba(56, 189, 248, 0.35);
+}
+
+.start-button[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ready-hint {
+  margin-top: 4vmin;
+  min-height: 2.4vmin;
+  font-size: clamp(0.9rem, 1.8vmin, 1.2rem);
+  color: #fca5a5;
+}
+
+/* ── 진행 중 화면 ─────────────────────────────────────────────────── */
+
+.screen--busy {
+  background: var(--bg-ready);
+}
+
+.busy-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4vmin;
+}
+
+.spinner {
+  width: 18vmin;
+  height: 18vmin;
+  border: 1.4vmin solid rgba(56, 189, 248, 0.18);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.busy-text {
+  font-size: clamp(1.6rem, 5vmin, 3.5rem);
+  font-weight: 700;
+}
+
+.busy-sub {
+  font-size: clamp(0.9rem, 2vmin, 1.3rem);
+  color: #94a3b8;
+}
+
+/* ── 결과 화면 (공통) ─────────────────────────────────────────────── */
+
+.result-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3vmin;
+  width: 100%;
+  max-width: 90vmin;
+}
+
+.result-icon {
+  font-size: clamp(8rem, 28vmin, 22rem);
+  font-weight: 900;
+  line-height: 1;
+  width: 36vmin;
+  height: 36vmin;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.result-text {
+  font-size: clamp(3rem, 14vmin, 11rem);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0.6vmin 1.2vmin rgba(0, 0, 0, 0.2);
+}
+
+.result-sub {
+  font-size: clamp(1.2rem, 3vmin, 2.4rem);
+  font-weight: 600;
+  opacity: 0.92;
+  word-break: keep-all;
+  max-width: 80vmin;
+}
+
+.dismiss-button {
+  margin-top: 4vmin;
+  font-size: clamp(1rem, 2.4vmin, 1.6rem);
+  font-weight: 600;
+  padding: 2.2vmin 6vmin;
+  border-radius: 9999px;
+  border: 0.3vmin solid rgba(255, 255, 255, 0.7);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dismiss-button:active {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ── 결과 화면 (개별 색상) ────────────────────────────────────────── */
+
+.screen--pass {
+  background: var(--bg-pass);
+}
+
+.screen--fail {
+  background: var(--bg-fail);
+  animation: fail-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes fail-pulse {
+  0%, 100% {
+    background: #b91c1c;
+  }
+  50% {
+    background: #dc2626;
+  }
+}
+
+.screen--skipped {
+  background: var(--bg-skipped);
+}
+
+.screen--error {
+  background: var(--bg-error);
+}

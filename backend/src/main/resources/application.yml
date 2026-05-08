@@ -26,6 +26,10 @@ server:
   address: 0.0.0.0
   port: 8080
 
+# 검사 이력 자동 정리 (매일 03:00 KST 실행)
+inspection:
+  retention-days: 60     # 이 일수보다 오래된 검사 이력은 자동 삭제
+
 logging:
   level:
     com.inspection: DEBUG
